@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import "./App.css";
 import MusicPlayer from "./MusicPlayer";
-
-const STORAGE_KEY = "architecture-of-my-little-life-v1";
+import useJournal from "./useJournal";
+import { EditorAccess, JournalEntry, JournalNotices } from "./JournalControls";
+import "./journal-sync.css";
 
 const chapters = [
   {
@@ -80,30 +81,6 @@ const chapters = [
   },
 ];
 
-function readEntries() {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-
-    if (saved) {
-      const parsed = JSON.parse(saved);
-
-      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-        return Object.fromEntries(
-          Object.entries(parsed).filter(
-            ([, value]) => typeof value === "string"
-          )
-        );
-      }
-    }
-
-    // Bring across anything written in our first version.
-    const previousEntry = localStorage.getItem("somewhere-mine-journal");
-    return previousEntry ? { "home-living": previousEntry } : {};
-  } catch {
-    return {};
-  }
-}
-
 function Photograph({ id, title }) {
   const [missing, setMissing] = useState(false);
 
@@ -129,29 +106,26 @@ function Photograph({ id, title }) {
   );
 }
 
+const sectionIds = chapters.flatMap(chapter => chapter.sections.map(section => section.id));
+
 export default function App() {
   const [activeChapter, setActiveChapter] = useState(0);
-  const [entries, setEntries] = useState(readEntries);
-  const [saveStatus, setSaveStatus] = useState("");
+  const journal = useJournal(sectionIds);
+  const publicText = Object.fromEntries(
+    Object.entries(journal.published).map(([id, row]) => [id, row.content])
+  );
+  const entries = journal.isOwner
+    ? { ...journal.localWriting, ...publicText, ...journal.entries }
+    : publicText;
+  const saveStatus = journal.isOwner
+    ? journal.hasUnsaved ? "Unsaved draft changes" : "Your private writing desk"
+    : journal.publicError ? "Connection interrupted" : journal.publicLoading ? "Loading entries…" : "Published writing";
   const chapterContent = useRef(null);
   const chapterHeading = useRef(null);
   const shouldFocusHeading = useRef(false);
 
   const chapter = chapters[activeChapter];
   const isEpilogue = activeChapter === chapters.length - 1;
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
-        setSaveStatus("Saved in this browser");
-      } catch {
-        setSaveStatus("Couldn’t save — download a copy of your writing.");
-      }
-    }, 450);
-
-    return () => window.clearTimeout(timer);
-  }, [entries]);
 
   useEffect(() => {
     if (shouldFocusHeading.current) {
@@ -185,11 +159,6 @@ export default function App() {
     if (index === activeChapter) return;
     shouldFocusHeading.current = true;
     setActiveChapter(index);
-  }
-
-  function updateEntry(id, value) {
-    setSaveStatus("Saving…");
-    setEntries((previous) => ({ ...previous, [id]: value }));
   }
 
   function downloadWriting() {
@@ -231,9 +200,10 @@ export default function App() {
         </a>
 
         <button className="text-button" onClick={downloadWriting}>
-          Download my writing ↗
+          {journal.isOwner ? "Download my writing ↗" : "Download published writing ↗"}
         </button>
 
+        <EditorAccess journal={journal} />
         <MusicPlayer />
       </header>
 
@@ -251,6 +221,13 @@ export default function App() {
           <span>TWELVE CHAPTERS & A LETTER</span>
         </div>
       </section>
+
+      <JournalNotices journal={journal} />
+      <div className="journal-reader-refresh">
+        <button className="text-button" onClick={journal.refreshPublished} disabled={journal.publicLoading || !journal.configured}>
+          {journal.publicLoading ? "Refreshing…" : "Refresh published entries"}
+        </button>
+      </div>
 
       <div className="book-layout">
         <nav className="contents" id="contents" aria-label="Chapters">
@@ -308,38 +285,7 @@ export default function App() {
                 title={section.title}
               />
 
-              <div className="writing">
-                <div className="writing-heading">
-                  <label htmlFor={`entry-${section.id}`}>
-                    {section.title}
-                  </label>
-                  <span>IN MY OWN WORDS</span>
-                </div>
-
-                <textarea
-                  id={`entry-${section.id}`}
-                  value={entries[section.id] || ""}
-                  onChange={(event) =>
-                    updateEntry(section.id, event.target.value)
-                  }
-                  placeholder={
-                    isEpilogue
-                      ? "I’m writing to you from the life we once imagined…"
-                      : "Here, in this little part of my life…"
-                  }
-                  spellCheck
-                />
-
-                <div className="writing-footer">
-                  <span>Write as though you’re already here.</span>
-                  <span>
-                    {(entries[section.id] || "").trim()
-                      ? (entries[section.id] || "").trim().split(/\s+/).length
-                      : 0}{" "}
-                    words
-                  </span>
-                </div>
-              </div>
+              <JournalEntry section={section} isEpilogue={isEpilogue} journal={journal} />
             </article>
           ))}
 
