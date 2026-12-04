@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import "./App.css";
+import MusicPlayer from "./MusicPlayer";
 
 const STORAGE_KEY = "architecture-of-my-little-life-v1";
 
@@ -232,6 +233,8 @@ export default function App() {
         <button className="text-button" onClick={downloadWriting}>
           Download my writing ↗
         </button>
+
+        <MusicPlayer />
       </header>
 
       <section className="cover">

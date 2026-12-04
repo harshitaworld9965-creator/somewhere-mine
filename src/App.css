@@ -480,3 +480,72 @@ button {
     animation: none !important;
   }
 }
+
+/* A little music for the little life. */
+
+.book-header {
+  flex-wrap: wrap;
+  gap: 16px;
+  padding-block: 18px;
+}
+
+.music-player {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+  padding: 10px 16px 10px 10px;
+  border: 1px solid #bfa18d38;
+  border-radius: 50px;
+  background: #30252f;
+}
+
+.music-toggle {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid #d8aa8c55;
+  border-radius: 50%;
+  background: #d8aa8c14;
+  color: #e9c29e;
+  font-size: 14px;
+  transition: background 200ms;
+}
+
+.music-toggle:hover {
+  background: #d8aa8c30;
+}
+
+.music-details {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.music-caption {
+  color: #c3a298;
+  font-size: 8px;
+  letter-spacing: 0.12em;
+}
+
+.music-title {
+  color: #efdbc9;
+  font: italic 20px "Cormorant Garamond", serif;
+}
+
+.music-error {
+  max-width: 180px;
+  color: #edb5aa;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+@media (max-width: 650px) {
+  .music-player {
+    margin-left: auto;
+    margin-bottom: 4px;
+  }
+}
